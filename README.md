@@ -104,21 +104,6 @@ Report bugs and request features through [GitHub Issues](https://github.com/gabr
 
 [MIT](LICENSE)
 
----
-
-<div align="center">
-  <h3>Made by <a href="https://mindfulapps.xyz/?utm_source=obsidian_community&amp;utm_medium=referral&amp;utm_campaign=obsidian_assets&amp;utm_content=bases_visuals_readme_footer">Mindful Apps</a></h3>
-  <p>
-    <a href="https://mindfulapps.xyz/bases-visuals/?utm_source=obsidian_community&amp;utm_medium=referral&amp;utm_campaign=obsidian_assets&amp;utm_content=bases_visuals_readme_footer"><strong>Plugin page</strong></a>
-    &nbsp;·&nbsp;
-    <a href="https://mindfulapps.xyz/obsidian/?utm_source=obsidian_community&amp;utm_medium=referral&amp;utm_campaign=obsidian_assets&amp;utm_content=bases_visuals_readme_footer"><strong>More Obsidian plugins</strong></a>
-    &nbsp;·&nbsp;
-    <a href="https://www.gabrielbacha.com/?utm_source=obsidian_community&amp;utm_medium=referral&amp;utm_campaign=obsidian_assets&amp;utm_content=bases_visuals_readme_footer"><strong>Gabriel Bacha's website</strong></a>
-    &nbsp;·&nbsp;
-    <a href="https://github.com/gabrielbacha/obsidian-base-visuals/issues/new?template=feature_request.yml"><strong>Request a feature</strong></a>
-  </p>
-</div>
-
 ## Filename helper ownership and isolated checks
 
 `src/generated/portable-names.ts` is a compatibility copy of canonical contract v2 `Applications-GB/_Supporting/bases-contract-NPM/src/names.ts`. The normal plugin build imports this file for rename behavior; other contract imports retain the registry dependency. Run `node scripts/filename-contract.mjs --update` after validating a canonical change. The build checks the pinned SHA-256, and checks canonical drift when that checkout is present. A standalone clone can build using its checksum-pinned copy. Do not hand-edit the generated helper.
@@ -130,3 +115,20 @@ Clean unused checks cached Markdown note properties across the vault, which incl
 The immutable source files in `tests/baseline/` are the performance reference recorded by `provenance.json`; they are not maintained as a second implementation. Comparisons use named synthetic sizes and the same host. They do not establish a maximum supported table or an absolute response-time target.
 
 Scoped settings capture the Base file and native view when an edit starts. If Obsidian reuses a pane for another file or view, the old store completes its queued write against the original target and a new store reads the new target. Save results belong to their store, so a late result cannot overwrite the new pane's feedback.
+
+---
+
+<div align="center">
+  <h3>Made by <a href="https://www.gabrielbacha.com/?utm_source=obsidian_community&amp;utm_medium=referral&amp;utm_campaign=obsidian_assets&amp;utm_content=bases_visuals_readme_footer">Gabriel Bacha</a> at <a href="https://mindfulapps.xyz/?utm_source=obsidian_community&amp;utm_medium=referral&amp;utm_campaign=obsidian_assets&amp;utm_content=bases_visuals_readme_footer">Mindful Apps</a></h3>
+  <p>
+    <a href="https://mindfulapps.xyz/bases-visuals/?utm_source=obsidian_community&amp;utm_medium=referral&amp;utm_campaign=obsidian_assets&amp;utm_content=bases_visuals_readme_footer"><strong>Plugin page</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://community.obsidian.md/plugins/bases-pill-colors"><strong>Obsidian Community</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://basestudio.dev/?utm_source=obsidian_community&amp;utm_medium=referral&amp;utm_campaign=obsidian_assets&amp;utm_content=bases_visuals_readme_footer"><strong>BaseStudio</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://mindfulapps.xyz/obsidian/?utm_source=obsidian_community&amp;utm_medium=referral&amp;utm_campaign=obsidian_assets&amp;utm_content=bases_visuals_readme_footer"><strong>More Obsidian plugins</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/gabrielbacha/obsidian-base-visuals/issues/new?template=feature_request.yml"><strong>Request a feature</strong></a>
+  </p>
+</div>
