@@ -3,7 +3,16 @@ import type { SettingDefinitionItem } from 'obsidian';
 import { SettingsStore } from '../core/settings-store';
 import { ColorPopover } from './color-popover';
 import type BasesPillColorsPlugin from '../main';
-import { ABOUT_AND_FEEDBACK, BUG_REPORT_URL, FEATURE_REQUEST_URL, MORE_PLUGINS_URL, WEBSITE_URL } from '../external-links';
+import {
+	ABOUT_AND_FEEDBACK,
+	BUG_REPORT_URL,
+	COMPANION_TOOLS,
+	FEATURE_REQUEST_URL,
+	GITHUB_REPO_URL,
+	MORE_PLUGINS_URL,
+	STAR_ON_GITHUB_LABEL,
+	WEBSITE_URL,
+} from '../external-links';
 
 export class BasesPillColorsSettingTab extends PluginSettingTab {
 	private renderRoot: HTMLElement | null = null;
@@ -54,11 +63,20 @@ export class BasesPillColorsSettingTab extends PluginSettingTab {
 			.addButton((button) => button.setButtonText(ABOUT_AND_FEEDBACK.websiteLabel).setCta().onClick(() => openExternalLink(WEBSITE_URL)))
 			.addButton((button) => button.setButtonText(ABOUT_AND_FEEDBACK.morePluginsLabel).onClick(() => openExternalLink(MORE_PLUGINS_URL)))
 			.addButton((button) => button.setButtonText(ABOUT_AND_FEEDBACK.featureRequestLabel).onClick(() => openExternalLink(FEATURE_REQUEST_URL)))
-			.addButton((button) => button.setButtonText(ABOUT_AND_FEEDBACK.bugReportLabel).onClick(() => openExternalLink(BUG_REPORT_URL)));
+			.addButton((button) => button.setButtonText(ABOUT_AND_FEEDBACK.bugReportLabel).onClick(() => openExternalLink(BUG_REPORT_URL)))
+			.addButton((button) => button.setButtonText(STAR_ON_GITHUB_LABEL).onClick(() => openExternalLink(GITHUB_REPO_URL)));
 
 		new Setting(container)
 			.setName('Visual settings live with each base')
 			.setDesc('Open a base and choose the format button to manage its pill colors and conditional formatting. These settings are stored with the base so they travel with it.');
+
+		new Setting(container).setName('Also by Gabriel Bacha').setHeading();
+		for (const tool of COMPANION_TOOLS) {
+			new Setting(container)
+				.setName(tool.name)
+				.setDesc(tool.description)
+				.addButton((button) => button.setButtonText(tool.label).onClick(() => openExternalLink(tool.url)));
+		}
 	}
 
 	private unmount(): void {
