@@ -1,6 +1,7 @@
 import './scripts/filename-contract.mjs';
 import path from 'node:path';
 import esbuild from 'esbuild';
+import { devVault } from './scripts/dev-vault.mjs';
 import process from 'process';
 import { builtinModules } from 'node:module';
 
@@ -13,6 +14,7 @@ const production = process.argv[2] === 'production';
 const context = await esbuild.context({
 	banner: { js: banner },
 	entryPoints: ['src/main.ts'],
+	plugins: [devVault],
 	bundle: true,
 	external: [
 		'obsidian',

@@ -9,6 +9,7 @@ export default defineConfig(
 		'tests/baseline',
 		'dist',
 		'esbuild.config.mjs',
+		'scripts/dev-vault.mjs',
 		'scripts/bundle-smoke.mjs',
 		'version-bump.mjs',
 		'versions.json',

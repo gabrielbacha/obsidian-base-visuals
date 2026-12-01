@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const canonical = path.resolve(root, '../../../../../_Supporting/bases-contract-NPM/src/names.ts');
+const canonical = path.resolve(root, '../../_Supporting/bases-contract-NPM/src/names.ts');
 const generated = path.join(root, 'src/generated/portable-names.ts');
 const metadata = path.join(root, 'scripts/filename-contract.json');
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
