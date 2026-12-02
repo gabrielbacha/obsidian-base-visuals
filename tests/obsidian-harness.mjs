@@ -41,7 +41,7 @@ export async function launchObsidian({ files, app = {}, extraPlugins = [], plugi
 	}
 	if (process.env.OBSIDIAN_ASAR) await copyFile(process.env.OBSIDIAN_ASAR, path.join(profile, path.basename(process.env.OBSIDIAN_ASAR)));
 	await writeFile(path.join(profile, 'obsidian.json'), JSON.stringify({ updateDisabled: true, vaults: { '0123456789abcdef': { path: vault, ts: Date.now(), open: true } } }));
-	await writeFile(path.join(vault, '.obsidian/window.app.json'), JSON.stringify({ livePreview: true, ...app }));
+	await writeFile(path.join(vault, '.obsidian/app.json'), JSON.stringify({ livePreview: true, ...app }));
 	const pluginIds = ['bases-pill-colors'];
 	for (const source of extraPlugins) {
 		const manifest = JSON.parse(await readFile(path.join(source, 'manifest.json'), 'utf8'));
@@ -138,10 +138,17 @@ export async function launchObsidian({ files, app = {}, extraPlugins = [], plugi
 		await trust.waitFor({ state: 'visible' });
 		await trust.click();
 		await page.waitForFunction(() => window.app?.workspace?.layoutReady, undefined, { timeout: 20000 });
+		// The trust button already enables community plugins and starts loading them. Enabling
+		// again, or enabling a plugin while that first load runs, loads it a second time: two live
+		// instances, each with its own settings tab and observers.
+		await page.evaluate(async () => {
+			if (!window.app.plugins.isEnabled()) await window.app.plugins.setEnable(true);
+		});
+		await page.waitForFunction(ids => ids.every(id => window.app.plugins.getPlugin(id)?._loaded), pluginIds, { timeout: 10000 }).catch(() => {});
 		await page.evaluate(async ids => {
-			await window.app.plugins.setEnable(true);
 			for (const id of ids) if (!window.app.plugins.enabledPlugins.has(id)) await window.app.plugins.enablePlugin(id);
 		}, pluginIds);
+		await page.waitForFunction(ids => ids.every(id => window.app.plugins.getPlugin(id)?._loaded), pluginIds, { timeout: 20000 });
 		const loaded = await page.evaluate(async pluginFolder => {
 			const instance = window.app.plugins.getPlugin('bases-pill-colors');
 			const directory = window.app.plugins.manifests['bases-pill-colors']?.dir;

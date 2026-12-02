@@ -17,6 +17,10 @@ Bases Visuals adds compact, Notion-inspired pill colors and conditional formatti
   </p>
 </div>
 
+## Demo
+
+![Bases Visuals: a Base table's pills are colored automatically; right-clicking an "In progress" pill and picking purple recolors every "In progress" pill; a conditional formatting rule "priority equals High, tint the entire row" tints the three High-priority rows](demo.gif)
+
 ## Screenshot
 
 ![Bases Visuals: Notion-style pill colors, conditional formatting, and table layouts in an Obsidian Base](Screenshot1.png)

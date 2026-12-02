@@ -1,0 +1,83 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Inter Variable";
+      src: url("assets/fonts/inter-latin.woff2") format("woff2");
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: "Inter Variable", "Inter", sans-serif;
+    }
+    #band {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 180px;
+      background: var(--color-band, #161616);
+    }
+    .cap {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .main {
+      font-size: 64px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 76px;
+      color: #f4f4f4;
+      white-space: nowrap;
+    }
+    .sub {
+      font-size: 42px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 52px;
+      color: #c4b9ff;
+      white-space: nowrap;
+    }
+  </style>
+  <div id="root" data-composition-id="captions" data-width="1920" data-height="1080">
+    <div id="band"></div>
+    <div id="c1" class="clip cap" data-start="0" data-duration="2.383" data-track-index="0">
+      <div class="main" id="c1-main" data-var-text="c1-main">Bases Visuals for Obsidian</div>
+      <div class="sub" id="c1-sub" data-var-text="c1-sub">The pills in your Base get colors automatically</div>
+    </div>
+    <div id="c2" class="clip cap" data-start="2.383" data-duration="4.301" data-track-index="0">
+      <div class="main" id="c2-main" data-var-text="c2-main">Right-click a pill to change its color</div>
+      <div class="sub" id="c2-sub" data-var-text="c2-sub">Every “In progress” pill changes with it</div>
+    </div>
+    <div id="c3" class="clip cap" data-start="6.683" data-duration="6.38" data-track-index="0">
+      <div class="main" id="c3-main" data-var-text="c3-main">Format: add a conditional formatting rule</div>
+      <div class="sub" id="c3-sub" data-var-text="c3-sub">When priority equals High, tint the entire row</div>
+    </div>
+    <div id="c4" class="clip cap" data-start="13.064" data-duration="3.351" data-track-index="0">
+      <div class="main" id="c4-main" data-var-text="c4-main">Every High-priority row is tinted</div>
+      <div class="sub" id="c4-sub" data-var-text="c4-sub">The pills keep their own colors on top</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#c1-main", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 0.05);
+    tl.fromTo("#c1-sub", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 0.6);
+    tl.fromTo("#c2-main", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 2.433);
+    tl.fromTo("#c2-sub", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 5.067);
+    tl.fromTo("#c3-main", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 6.733);
+    tl.fromTo("#c3-sub", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 9.294);
+    tl.fromTo("#c4-main", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 13.114);
+    tl.fromTo("#c4-sub", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" }, 14.014);
+    window.__timelines["captions"] = tl;
+  </script>
+</template>

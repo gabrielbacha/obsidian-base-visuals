@@ -1,0 +1,9 @@
+node_modules/
+.hyperframes/
+*.log
+.thumbnails/
+.transcode-cache/
+.waveform-cache/
+out/
+assets/audio/candidates/rejected/
+assets/audio/candidates/*.wav

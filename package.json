@@ -8,6 +8,7 @@
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"lint": "eslint .",
+		"demo-clip": "node tests/demo-clip.mjs",
 		"test": "vitest run",
 		"test:bundle": "npm run build && node --check main.js && node scripts/bundle-smoke.mjs",
 		"version": "node version-bump.mjs && git add manifest.json versions.json"

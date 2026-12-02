@@ -1,0 +1,102 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[
+    {"id":"color-band","type":"color","label":"Caption band","default":"#161616"},
+    {"id":"color-accent","type":"color","label":"Accent","default":"#7f6df2"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Bases Visuals for Obsidian: demo</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --color-band: #161616;
+        --color-accent: #7f6df2;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--color-band);
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+      #rec {
+        position: absolute;
+        left: 0;
+        top: 180px;
+        width: 1920px;
+        height: 900px;
+        object-fit: cover;
+      }
+      .scene-host {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="19.615" data-width="1920" data-height="1080">
+      <!-- The real Obsidian recording (tests/demo-clip.mjs), under the caption band. -->
+      <video
+        id="rec"
+        class="clip"
+        src="assets/clips/visuals.mp4"
+        muted
+        playsinline
+        data-start="0"
+        data-duration="16.715"
+        data-track-index="0"
+        style="z-index: 0"
+      ></video>
+      <!-- Every caption, at the recorder's marks. -->
+      <div
+        id="captions"
+        class="clip scene-host"
+        data-composition-id="captions"
+        data-composition-src="compositions/captions.html"
+        data-start="0"
+        data-duration="16.415"
+        data-track-index="1"
+        data-track-kind="captions"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 1"
+      ></div>
+      <!-- Name and where to get it. -->
+      <div
+        id="end"
+        class="clip scene-host"
+        data-composition-id="end"
+        data-composition-src="compositions/end.html"
+        data-start="16.415"
+        data-duration="3.2"
+        data-track-index="2"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+        style="z-index: 2"
+      ></div>
+    </div>
+    <script>
+      const mainTl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = mainTl;
+    </script>
+  </body>
+</html>

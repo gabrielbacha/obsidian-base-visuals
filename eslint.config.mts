@@ -17,6 +17,7 @@ export default defineConfig(
 		'package.json',
 		'package-lock.json',
 		'tsconfig.json',
+		'tools/**',
 	]),
 	{
 		languageOptions: {
@@ -35,6 +36,13 @@ export default defineConfig(
 		files: ['tests/**/*.mjs', 'scripts/filename-contract.mjs'],
 		extends: [tseslint.configs.disableTypeChecked],
 		languageOptions: { globals: { ...globals.browser, ...globals.node }, parserOptions: { projectService: false } },
+	},
+	{
+		// A verbatim copy of BaseStudio's recorder (see its header): its directives follow that
+		// repository's lint rules, so they are not checked here.
+		files: ['tests/screencast.mjs'],
+		linterOptions: { reportUnusedDisableDirectives: 'off' },
+		rules: { 'eslint-comments/disable-enable-pair': 'off' },
 	},
 	{
 		files: ['tests/native-panels.mjs', 'tests/performance-before-after.test.ts'],
