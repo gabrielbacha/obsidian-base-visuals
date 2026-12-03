@@ -2,6 +2,12 @@
 
 All notable changes to Bases Visuals are documented here.
 
+## Unreleased
+
+- **Pills keep their own text colour in formatted rows and cells.** A rule's text colour was forced onto every pill in the row or cell, so a solid pill under a rule of the same hue was unreadable (blue on blue). Pills now keep their colours; with **Override pill colors** on, they take the rule's background and text colour as before.
+- **The rule editor follows the Property you choose.** After a rule's Property changed, the Value field still suggested the old property's values. In a Base whose file the plugin had just written, the open editor also stopped updating: Obsidian reads the file again after each save and gives the view a new config, and the plugin then dropped the settings the editor was showing. A view is now known by its file, name and type, so it keeps the same settings across these reloads, and changes made to the view elsewhere still come in.
+- **View rules save in a Base with several views.** The plugin read a view's name in a way that always came back empty, so in a Base with more than one view it could not tell which view to save to, and a new rule (which applies to the current view) was not saved.
+
 ## 0.20.2 — 2026-11-14
 
 - **Changes always go to the right Base.** A colour or rule change that was saved after a short delay could reach another Base when you switched notes or panes before the save. The save now stays with the file and view where you made the change.

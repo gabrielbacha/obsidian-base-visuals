@@ -38,11 +38,19 @@ export type NativeColumnAppearance = ColumnAppearance;
 export { DEFAULT_COLUMN_APPEARANCE, normalizeColumnAppearance };
 
 export interface NativeViewConfig {
+	/** The view's name and type are fields of Obsidian's config, not keys that `get` reads. */
+	name?: unknown;
+	type?: unknown;
 	groupBy?: { property?: unknown };
 	get(key: string): unknown;
 	set(key: string, value: unknown): void;
 	getOrder?(): unknown[];
 	getDisplayName?(propertyId: string): unknown;
+}
+
+/** Which view of a Base a config belongs to: its name and type in the Base file. */
+export function nativeViewIdentity(config: NativeViewConfig): { name: unknown; type: unknown } {
+	return { name: config.name ?? config.get('name'), type: config.type ?? config.get('type') };
 }
 
 /**
@@ -537,7 +545,7 @@ export function getNativeBaseFile(app: App, scope: HTMLElement): TFile | null {
 	const nativeView = findNativeTableView(app, scope);
 	if (nativeView) {
 		// Keep the bounded graph cache only while this native view still represents the same target.
-		const identity = { config: nativeView.config, path: nativeView.path, name: nativeView.config.get('name'), type: nativeView.config.get('type') };
+		const identity = { config: nativeView.config, path: nativeView.path, ...nativeViewIdentity(nativeView.config) };
 		let associated = BASE_FILE_CACHE.get(nativeView);
 		if (!associated || associated.config !== identity.config || associated.path !== identity.path ||
 			associated.name !== identity.name || associated.type !== identity.type) {

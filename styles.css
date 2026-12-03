@@ -48,7 +48,6 @@
 	.metadata-input-text,
 	.metadata-input-number,
 	.metadata-input-longtext,
-	.multi-select-pill,
 	a,
 	input:not([type='checkbox']),
 	textarea
@@ -66,11 +65,38 @@
 	.metadata-input-text,
 	.metadata-input-number,
 	.metadata-input-longtext,
-	.multi-select-pill,
 	a,
 	input:not([type='checkbox']),
 	textarea
 ) {
+	color: var(--bpc-rule-fg-dark) !important;
+	-webkit-text-fill-color: var(--bpc-rule-fg-dark);
+}
+
+/*
+ * Pills keep their own text colour: a solid pill under a text colour of the same hue would be
+ * unreadable. The forced fill above is inherited, so reset it to each pill's own colour. Only
+ * "Override pill colors", which also gives the pills the rule's background, applies the rule's text.
+ */
+:is(.bases-view, .bases-embed) :is(
+	.bpc-rule-row.bpc-rule-has-foreground :is(.bases-td, .bases-table-cell),
+	:is(.bases-td, .bases-table-cell).bpc-rule-cell.bpc-rule-has-foreground
+) .multi-select-pill {
+	-webkit-text-fill-color: currentColor;
+}
+
+:is(.bases-view, .bases-embed) :is(
+	.bpc-rule-row.bpc-rule-override-pills :is(.bases-td, .bases-table-cell),
+	:is(.bases-td, .bases-table-cell).bpc-rule-cell.bpc-rule-override-pills
+) .multi-select-pill {
+	color: var(--bpc-rule-fg-light) !important;
+	-webkit-text-fill-color: var(--bpc-rule-fg-light);
+}
+
+.theme-dark :is(.bases-view, .bases-embed) :is(
+	.bpc-rule-row.bpc-rule-override-pills :is(.bases-td, .bases-table-cell),
+	:is(.bases-td, .bases-table-cell).bpc-rule-cell.bpc-rule-override-pills
+) .multi-select-pill {
 	color: var(--bpc-rule-fg-dark) !important;
 	-webkit-text-fill-color: var(--bpc-rule-fg-dark);
 }

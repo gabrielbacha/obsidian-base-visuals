@@ -82,7 +82,7 @@ Smart strategies recognize common property families such as `status`, `state`, `
 
 ### Community plugins
 
-Bases Visuals is being prepared for the Obsidian Community Plugins directory. Once accepted, install it from **Settings → Community plugins → Browse**.
+Bases Visuals is in the [Obsidian Community Plugins directory](https://community.obsidian.md/plugins/bases-pill-colors). In Obsidian, open **Settings → Community plugins → Browse**, search for **Bases Visuals**, then install and enable it.
 
 ### Manual installation
 

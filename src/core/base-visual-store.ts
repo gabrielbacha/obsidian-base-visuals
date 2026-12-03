@@ -6,6 +6,7 @@ import {
 	getNativePropertyKind,
 	getNativeViewConfig,
 	nativeViewBlock,
+	nativeViewIdentity,
 	resolveNativePropertyId,
 	type NativeViewConfig,
 } from './native-table-view';
@@ -122,6 +123,12 @@ export class BaseVisualStoreRepository {
 		if (previous) {
 			const record = this.recordsByStore.get(previous);
 			if (!record || !this.matchesIdentity(record, config, file)) void this.releaseScope(scope);
+			else if (!record.released && record.config !== config) {
+				// Obsidian read the Base file again (after any write, ours included) and gave this view a
+				// new config. It is still the same view: keep its store, so the panels that hold it stay live.
+				this.rebindConfig(record, config);
+				return record.store;
+			}
 		}
 		const existingRecord = existing ? this.recordsByStore.get(existing) : undefined;
 		if (existingRecord && this.matchesIdentity(existingRecord, config, file) && !existingRecord.released) {
@@ -143,7 +150,8 @@ export class BaseVisualStoreRepository {
 			const localBase = baseFromSettings(next, record.baseSnapshot, this.globalStore.settings.paletteTemplateId);
 			const nextBase = mergeStudioBase(record.baseSnapshot, localBase, group.base).block;
 			const localView = viewFromSettings(next, record.viewSnapshot);
-			const latestView = this.isCurrent(record) ? nativeViewBlock(record.config) : record.viewSnapshot;
+			const liveConfig = this.liveConfig(record);
+			const latestView = liveConfig ? nativeViewBlock(liveConfig) : record.viewSnapshot;
 			const nextView = mergeStudioView(record.viewSnapshot, localView, latestView).block;
 			const persistedView = await this.syncView(record, nextView);
 			if (!persistedView && !equalValues(nextView, latestView)) throw new Error("View settings did not save. The dirty revision is retained for retry.");
@@ -152,7 +160,7 @@ export class BaseVisualStoreRepository {
 			await this.queueBaseSync(group, { scope, owner: record.store, baseline, data: nextBase, file: record.file });
 		});
 		record = {
-			store, scope, config, viewIdentity: { name: config.get('name'), type: config.get('type') },
+			store, scope, config, viewIdentity: nativeViewIdentity(config),
 			group, scopes: new Set([scope]), file, released: false,
 			baseSnapshot: structuredClone(base),
 			viewSnapshot: structuredClone(view),
@@ -168,14 +176,44 @@ export class BaseVisualStoreRepository {
 		return store;
 	}
 
+	/**
+	 * Whether `config` shows the record's view. Obsidian replaces a view's config object each time it
+	 * reads the Base file again, so a different object of the same named view in the same file still
+	 * matches. A config without a name matches only itself.
+	 */
 	private matchesIdentity(record: StoreRecord, config: NativeViewConfig, file: TFile | null): boolean {
-		return record.config === config && record.file?.path === file?.path &&
-			equalValues(record.viewIdentity, { name: config.get('name'), type: config.get('type') });
+		if (record.file?.path !== file?.path) return false;
+		const identity = nativeViewIdentity(config);
+		if (!equalValues(record.viewIdentity, identity)) return false;
+		return record.config === config || (typeof identity.name === 'string' && typeof identity.type === 'string');
 	}
 
-	private isCurrent(record: StoreRecord): boolean {
-		return [...record.scopes].some(scope => this.storesByScope.get(scope) === record.store &&
-			this.matchesIdentity(record, getNativeViewConfig(this.app, scope) ?? record.config, getNativeBaseFile(this.app, scope)));
+	/** The config that one of the record's scopes shows now, if that is still the record's view. */
+	private liveConfig(record: StoreRecord): NativeViewConfig | null {
+		for (const scope of record.scopes) {
+			if (this.storesByScope.get(scope) !== record.store) continue;
+			const config = getNativeViewConfig(this.app, scope) ?? record.config;
+			if (this.matchesIdentity(record, config, getNativeBaseFile(this.app, scope))) return config;
+		}
+		return null;
+	}
+
+	/**
+	 * Points a live record at the new config of its view, and takes in any change to the view's block
+	 * that the file brought (another device, another editor), as `publishBase` does for the Base block.
+	 */
+	private rebindConfig(record: StoreRecord, config: NativeViewConfig): void {
+		if (this.stores.get(record.config) === record.store) this.stores.delete(record.config);
+		record.config = config;
+		this.stores.set(config, record.store);
+		const latest = nativeViewBlock(config);
+		if (equalValues(latest, record.viewSnapshot)) return;
+		const local = viewFromSettings(record.store.settings, record.viewSnapshot);
+		const projected = mergeStudioView(record.viewSnapshot, local, latest).block;
+		record.viewSnapshot = structuredClone(latest);
+		const before = structuredClone(record.store.settings.rules);
+		applyViewToSettings(record.store.settings, projected);
+		if (!equalValues(before, record.store.settings.rules)) record.store.notify();
 	}
 
 	get liveStoreCount(): number { return this.liveStores.size; }
@@ -545,14 +583,15 @@ export class BaseVisualStoreRepository {
 		if (!file || !this.app.vault?.process) {
 			// Without the file, the view's own config holds the block; the older keys go, unless one
 			// was saved by a newer version.
-			if (!this.isCurrent(record)) throw new Error("The original view is no longer available. Its dirty settings are retained.");
+			const config = this.liveConfig(record);
+			if (!config) throw new Error("The original view is no longer available. Its dirty settings are retained.");
 			const configView: Record<string, unknown> = {};
-			for (const key of [STUDIO_KEY, ...LEGACY_VIEW_KEYS]) configView[key] = record.config.get(key);
+			for (const key of [STUDIO_KEY, ...LEGACY_VIEW_KEYS]) configView[key] = config.get(key);
 			const newer = newerBlockReason({ views: [configView] });
 			if (newer) return this.settle(record.scope, 'this view', { status: 'read-only', source: '', reason: newer }, '', record.store);
 			const compact = compactStudioView(data);
-			record.config.set(STUDIO_KEY, Object.keys(compact).length ? compact : null);
-			for (const key of LEGACY_VIEW_KEYS) if (record.config.get(key) !== undefined) record.config.set(key, null);
+			config.set(STUDIO_KEY, Object.keys(compact).length ? compact : null);
+			for (const key of LEGACY_VIEW_KEYS) if (config.get(key) !== undefined) config.set(key, null);
 			return compact;
 		}
 		this.setPersistenceState(record.scope, { status: 'pending' }, record.store);
@@ -692,6 +731,11 @@ function applyBaseToSettings(
 	settings.options = { ...transientOptions, ...studioOverrides(base) };
 	settings.propertyStrategies = studioStrategies(base);
 	settings.rules = [...studioRules(base, 'base'), ...viewRules];
+}
+
+/** Replaces the view rules in `settings` with the rules of the view's block. */
+function applyViewToSettings(settings: BasesPillColorsSettings, view: StudioView): void {
+	settings.rules = [...settings.rules.filter((rule) => rule.scope !== 'view'), ...studioRules(view, 'view')];
 }
 
 /** The view's block with the view rules in `settings` written over `current`. */

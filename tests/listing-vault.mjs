@@ -33,7 +33,6 @@ const BOOKS = {
 
 // Obsidian's own keys, plus a `basesStudio` block (the shape of @gabrielbacha/bases-contract):
 // status colours chosen by hand, genre and format coloured automatically, and three Base rules.
-// Status pills stay soft: a row rule's text colour also applies to the pills in that row.
 const BASE = `basesStudio:
   version: 1
   properties:

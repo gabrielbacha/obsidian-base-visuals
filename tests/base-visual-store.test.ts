@@ -122,6 +122,67 @@ describe('BaseVisualStoreRepository', () => {
 		root.remove();
 	});
 
+	it('keeps one live store for a named view while Obsidian re-reads its Base file', async () => {
+		const root = document.body.createDiv();
+		const scope = root.createDiv('bases-view');
+		const baseFile = { path: 'tasks.base', extension: 'base' };
+		let source = JSON.stringify({ views: [{ type: 'table', name: 'Board' }, { type: 'table', name: 'Mine' }] });
+		// Obsidian's view config: name and type are fields, `get` reads the view's other keys.
+		const createConfig = (name: string, view: Record<string, unknown> = {}) => {
+			const values = new Map(Object.entries(view));
+			return { name, type: 'table', get: (key: string) => values.get(key), set: (key: string, value: unknown) => values.set(key, value) };
+		};
+		const savedView = (index: number) => (JSON.parse(source) as { views: Array<Record<string, unknown>> }).views[index] ?? {};
+		const nativeTable = { type: 'table', containerEl: scope, config: createConfig('Mine'), path: baseFile.path };
+		const leaf = { view: { containerEl: root, nativeTable } } as unknown as WorkspaceLeaf;
+		const app = {
+			workspace: { getLeavesOfType: (type: string) => type === 'bases' ? [leaf] : [] },
+			vault: {
+				getFileByPath: (path: string) => path === baseFile.path ? baseFile : null,
+				cachedRead: async () => source,
+				process: async (_file: unknown, update: (current: string) => string) => { source = update(source); },
+			},
+		} as unknown as App;
+		const repository = new BaseVisualStoreRepository(
+			app,
+			new SettingsStore(structuredClone(DEFAULT_SETTINGS), async () => undefined),
+		);
+		const store = repository.forScope(scope);
+		const listener = vi.fn();
+		store.subscribe(listener);
+
+		// A view rule is written to this view, found by its name among several views.
+		const rule = store.addRule('file.name');
+		await store.flush();
+		expect(savedView(0)[STUDIO_KEY]).toBeUndefined();
+		expect((savedView(1)[STUDIO_KEY] as { rules: unknown[] }).rules).toHaveLength(1);
+
+		// The write makes Obsidian parse the file again and hand the view a new config.
+		nativeTable.config = createConfig('Mine', savedView(1));
+		expect(repository.forScope(scope)).toBe(store);
+		listener.mockClear();
+		store.updateRule(rule.id, { propertyId: 'note.priority' });
+		expect(listener).toHaveBeenCalled();
+		await store.flush();
+		expect((savedView(1)[STUDIO_KEY] as { rules: Array<{ propertyId: string }> }).rules[0]?.propertyId).toBe('note.priority');
+
+		// A change to the view's block from elsewhere reaches the same store.
+		const external = structuredClone(savedView(1)) as Record<string, { rules: Array<Record<string, unknown>> }>;
+		external[STUDIO_KEY]!.rules[0]!.operand = 'High';
+		nativeTable.config = createConfig('Mine', external);
+		listener.mockClear();
+		expect(repository.forScope(scope)).toBe(store);
+		expect(store.settings.rules.find((candidate) => candidate.id === rule.id)?.operand).toBe('High');
+		expect(listener).toHaveBeenCalled();
+
+		// Another view in the same place gets its own store.
+		nativeTable.config = createConfig('Board', savedView(0));
+		expect(repository.forScope(scope)).not.toBe(store);
+
+		await repository.dispose();
+		root.remove();
+	});
+
 	it('scopes list properties to the current base and migrates display aliases', async () => {
 		const root = document.body.createDiv();
 		const scope = root.createDiv('bases-view');

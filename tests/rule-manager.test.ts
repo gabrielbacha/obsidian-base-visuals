@@ -93,6 +93,39 @@ describe('RuleManagerView', () => {
 		});
 	});
 
+	it('suggests values of the property chosen after the card was drawn', async () => {
+		store = new SettingsStore(SettingsStore.normalize(null), vi.fn(async () => undefined));
+		store.ensure({ propertyId: 'note.tags', value: 'developers' });
+		store.ensure({ propertyId: 'note.priority', value: 'High' });
+		store.ensure({ propertyId: 'note.priority', value: 'Low' });
+		store.addRule('note.tags');
+		// Not reactive: the card is not drawn again, so it must follow the Property field itself.
+		view = new RuleManagerView({} as App, store, ['note.tags', 'note.priority', 'note.status'], false);
+		const container = document.body.createDiv();
+		view.mount(container);
+		const suggestions = async () => {
+			const operand = container.querySelector<HTMLInputElement>('input[aria-label="Comparison value"]');
+			operand?.dispatchEvent(new Event('input', { bubbles: true }));
+			await Promise.resolve();
+			return [...document.querySelectorAll<HTMLElement>('.suggestion-container .suggestion-item')]
+				.map((option) => option.textContent);
+		};
+		const property = container.querySelector<HTMLSelectElement>('select[aria-label="Property"]')!;
+		const operand = container.querySelector<HTMLInputElement>('input[aria-label="Comparison value"]')!;
+		expect(await suggestions()).toEqual(['developers']);
+
+		property.value = 'note.priority';
+		property.dispatchEvent(new Event('change'));
+		expect(store.settings.rules[0]?.propertyId).toBe('note.priority');
+		expect(await suggestions()).toEqual(['High', 'Low']);
+		expect(operand.placeholder).toBe('Type or choose a value…');
+
+		property.value = 'note.status';
+		property.dispatchEvent(new Event('change'));
+		expect(await suggestions()).toEqual([]);
+		expect(operand.placeholder).toBe('Enter a value…');
+	});
+
 	it('offers Muted plus bold, strikethrough, and pill override treatments', () => {
 		store = new SettingsStore(SettingsStore.normalize(null), vi.fn(async () => undefined));
 		store.discoverProperty('note.status');

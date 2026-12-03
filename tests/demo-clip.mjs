@@ -143,9 +143,8 @@ try {
 	await click(you, modal.getByRole('button', { name: 'Add rule', exact: true }), { ms: 340, after: 150 });
 	film.mark('rule');
 	const card = modal.locator('.bpc-rule-card').first();
-	// The value first: after a property change the card keeps the value suggestions of the
-	// property it was rendered with (a plugin bug, reported in tools/demo-clip/REVIEW.md), so a value
-	// field opened after the change would list file names.
+	// The value first, as recorded in the clip. The card used to keep the value suggestions of
+	// the property it was drawn with (tools/demo-clip/REVIEW.md), so this order avoided a list of file names.
 	await click(you, card.locator('input[aria-label="Comparison value"]'), { ms: 300, after: 40 });
 	await you.type(RULE.value, 75);
 	await pause(120);

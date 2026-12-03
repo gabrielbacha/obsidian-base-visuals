@@ -192,7 +192,6 @@ export class RuleManagerView {
 			option.title = propertyId;
 		}
 		property.value = rule.propertyId;
-		property.addEventListener('change', () => this.store.updateRule(rule.id, { propertyId: property.value }));
 
 		const operator = this.field(conditionFields, 'Condition').createEl('select', { attr: { 'aria-label': 'Condition' } });
 		for (const value of RULE_OPERATORS) {
@@ -209,17 +208,30 @@ export class RuleManagerView {
 		});
 		operand.value = rule.operand ?? '';
 		operand.disabled = !operatorNeedsOperand(rule.operator);
-		const suggestions = this.valueSuggestions(rule.propertyId);
-		if (suggestions.length) {
-			const suggest = new RuleValueSuggest(this.app, operand, suggestions, (value) => {
-				this.store.updateRule(rule.id, { operand: value });
-			});
-			this.valueSuggests.add(suggest);
-		}
-		operand.placeholder = operand.disabled
-			? 'Not required'
-			: suggestions.length ? 'Type or choose a value…' : 'Enter a value…';
+		// The values come from the property the field shows now: the card is not always drawn again
+		// before the next keystroke after a Property change.
+		let suggestions: { propertyId: string; values: string[] } | null = null;
+		const currentSuggestions = (): string[] => {
+			if (suggestions?.propertyId !== property.value) {
+				suggestions = { propertyId: property.value, values: this.valueSuggestions(property.value) };
+			}
+			return suggestions.values;
+		};
+		const updatePlaceholder = (): void => {
+			operand.placeholder = operand.disabled
+				? 'Not required'
+				: currentSuggestions().length ? 'Type or choose a value…' : 'Enter a value…';
+		};
+		const suggest = new RuleValueSuggest(this.app, operand, currentSuggestions, (value) => {
+			this.store.updateRule(rule.id, { operand: value });
+		});
+		this.valueSuggests.add(suggest);
+		updatePlaceholder();
 		operand.addEventListener('change', () => this.store.updateRule(rule.id, { operand: operand.value }));
+		property.addEventListener('change', () => {
+			updatePlaceholder();
+			this.store.updateRule(rule.id, { propertyId: property.value });
+		});
 
 		const formattingGroup = this.fieldGroup(body, 'Then', 'Apply this format');
 		const formattingFields = formattingGroup.createDiv('bpc-rule-card__format-fields');
@@ -468,7 +480,7 @@ class RuleValueSuggest extends AbstractInputSuggest<string> {
 	constructor(
 		app: App,
 		input: HTMLInputElement,
-		private readonly values: readonly string[],
+		private readonly values: () => readonly string[],
 		onSelect: (value: string) => void,
 	) {
 		super(app, input);
@@ -480,9 +492,10 @@ class RuleValueSuggest extends AbstractInputSuggest<string> {
 	}
 
 	protected getSuggestions(query: string): string[] {
+		const values = this.values();
 		const normalized = query.trim().toLocaleLowerCase();
-		if (!normalized) return [...this.values];
-		return this.values.filter((value) => value.toLocaleLowerCase().includes(normalized));
+		if (!normalized) return [...values];
+		return values.filter((value) => value.toLocaleLowerCase().includes(normalized));
 	}
 
 	renderSuggestion(value: string, element: HTMLElement): void {
