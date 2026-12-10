@@ -116,7 +116,7 @@ Report bugs and request features through [GitHub Issues](https://github.com/gabr
 
 ## Filename helper ownership and isolated checks
 
-`src/generated/portable-names.ts` is a compatibility copy of canonical contract v2 `Applications-GB/_Supporting/bases-contract-NPM/src/names.ts`. The normal plugin build imports this file for rename behavior; other contract imports retain the registry dependency. Run `node scripts/filename-contract.mjs --update` after validating a canonical change. The build checks the pinned SHA-256, and checks canonical drift when that checkout is present. A standalone clone can build using its checksum-pinned copy. Do not hand-edit the generated helper.
+`src/generated/portable-names.ts` is a compatibility copy of canonical contract v2 `src/names.ts` in [bases-contract](https://github.com/gabrielbacha/bases-contract). The normal plugin build imports this file for rename behavior; other contract imports retain the registry dependency. Run `node scripts/filename-contract.mjs --update` after validating a canonical change. The build checks the pinned SHA-256, and checks canonical drift when that checkout is present. A standalone clone can build using its checksum-pinned copy. Do not hand-edit the generated helper.
 
 `BPC_BUILD_DIR` directs a development bundle to an isolated output folder. The native acceptance test uses the existing strict Obsidian harness with a generated vault/profile, the installed executable and code-only ASAR. It verifies artifact, user-data and vault ownership and closes only its owned processes. The supplemental source-rule layout fixture uses SDK test stubs; the ordinary plugin and real popout are loaded normally. No installed plugin, existing profile or personal vault is changed.
 
