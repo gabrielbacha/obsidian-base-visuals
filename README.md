@@ -136,6 +136,7 @@ Scoped settings capture the Base file and native view when an edit starts. If Ob
 - **[Trash Explorer for Sync](https://mindfulapps.xyz/trash-explorer-for-sync/?utm_source=obsidian_community&utm_medium=referral&utm_campaign=obsidian_assets&utm_content=bases_visuals_readme_crosslink)** — Search, filter, preview, and restore files deleted through Obsidian Sync.
 - **[Lucy Theme](https://mindfulapps.xyz/lucy/?utm_source=obsidian_community&utm_medium=referral&utm_campaign=obsidian_assets&utm_content=bases_visuals_readme_crosslink)** — Clean, Notion-inspired writing theme for Obsidian, Typora, and Zed.
 - **[BaseStudio](https://basestudio.dev/?utm_source=obsidian_community&utm_medium=referral&utm_campaign=obsidian_assets&utm_content=bases_visuals_readme_crosslink)** — Local database app (tables, boards, calendars, timelines, CLI & MCP) built on Obsidian Bases and plain Markdown.
+- **[Skillroom](https://mindfulapps.xyz/skillroom/?utm_source=obsidian_community&utm_medium=referral&utm_campaign=obsidian_assets&utm_content=bases_visuals_readme_crosslink)** — Free desktop app that switches your Claude Code, Codex and Antigravity skills by task in one click, shows what each skill costs, and can undo any change.
 
 > **Settings links disclosure:** This plugin's Settings tab includes static links to Gabriel Bacha's other Obsidian tools, BaseStudio, and GitHub. No network requests, remote ads, or telemetry are used.
 
