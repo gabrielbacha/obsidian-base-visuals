@@ -20,8 +20,9 @@ import {
 	forgetNativeTableViewMisses,
 	getNativeEntryValue,
 	resolveNativePropertyId,
+	getNativeResultNumberRange,
 } from './native-table-view';
-import { evaluateRule, ruleColorVariables, ruleHasFormatting } from '@gabrielbacha/bases-contract';
+import { evaluateRule, ruleColorVariables, ruleHasFormatting, scaleColor, scaleNumber } from '@gabrielbacha/bases-contract';
 import { SettingsStore, type StoreChange } from './settings-store';
 import { BaseVisualStoreRepository } from './base-visual-store';
 import { ConditionalRule, OptionIdentity, type PaletteTemplateId } from './types';
@@ -106,6 +107,9 @@ export class PillEnhancer {
 	private readonly visibleGroupsByKey = new Map<string, Set<HTMLElement>>();
 	private readonly visibleRows = new Set<HTMLElement>();
 	private readonly visibleCells = new Set<HTMLElement>();
+	/** The min:max each colour-scaled column of a table was last coloured with. */
+	private readonly scaleRanges = new WeakMap<HTMLElement, Map<string, string>>();
+	private readonly pendingScaleRefresh = new Map<HTMLElement, Set<string>>();
 	private readonly tableValues = new Map<HTMLElement, Map<string, Set<string>>>();
 	private readonly tables = new Set<HTMLElement>();
 	private readonly columnAppearanceElements = new Set<HTMLElement>();
@@ -1143,12 +1147,63 @@ export class PillEnhancer {
 		clearRuleAppearance(cell, 'bpc-rule-cell');
 		const value = renderedCellValue(cell);
 		const scope = findBaseTableHost(cell);
-		const rules = scope ? this.scopedStore(scope).settings.rules : this.store.settings.rules;
-		const rule = rules.find((candidate) =>
+		const store = scope ? this.scopedStore(scope) : this.store;
+		const rule = store.settings.rules.find((candidate) =>
 			candidate.enabled && candidate.target === 'cell' &&
 			ruleHasFormatting(candidate) &&
 			candidate.propertyId === propertyId && evaluateRule(candidate, value));
-		if (rule) applyRuleAppearance(cell, 'bpc-rule-cell', rule, scope ? this.scopedStore(scope).getPaletteTemplateId() : this.store.getPaletteTemplateId());
+		if (rule) {
+			applyRuleAppearance(cell, 'bpc-rule-cell', rule, store.getPaletteTemplateId());
+			return;
+		}
+		// A colour scale is the bottom layer: it colours a number cell no stepped rule matched.
+		if (cell.closest('.bases-thead')) return;
+		const scale = store.settings.scaleRules.find((candidate) => candidate.enabled && candidate.propertyId === propertyId);
+		const number = scale ? scaleNumber(value.text) : null;
+		if (!scale || number === null) return;
+		const relative = scale.stops.some((stop) => typeof stop.at !== 'number');
+		const range = relative && scope ? getNativeResultNumberRange(this.app, scope, propertyId) : null;
+		if (relative && scope) this.noteScaleRange(scope, propertyId, range);
+		const hex = scaleColor(number, scale.stops, range, store.getPaletteTemplateId());
+		if (!hex) return;
+		applyRuleAppearance(cell, 'bpc-rule-cell', {
+			id: scale.id,
+			name: scale.name,
+			enabled: true,
+			propertyId,
+			operator: 'equals',
+			target: 'cell',
+			color: { kind: 'custom', hex },
+			backgroundOpacity: scale.backgroundOpacity,
+		}, store.getPaletteTemplateId());
+	}
+
+	/**
+	 * Remembers the range a scaled column was coloured with. When a changed value moves the column's
+	 * lowest or highest number, the cells already coloured are coloured again with the new range.
+	 */
+	private noteScaleRange(scope: HTMLElement, propertyId: string, range: { min: number; max: number } | null): void {
+		const key = range ? `${range.min}:${range.max}` : '';
+		let ranges = this.scaleRanges.get(scope);
+		if (!ranges) this.scaleRanges.set(scope, ranges = new Map<string, string>());
+		const previous = ranges.get(propertyId);
+		ranges.set(propertyId, key);
+		if (previous === undefined || previous === key) return;
+		const pending = this.pendingScaleRefresh.get(scope);
+		if (pending) {
+			pending.add(propertyId);
+			return;
+		}
+		this.pendingScaleRefresh.set(scope, new Set([propertyId]));
+		window.requestAnimationFrame(() => {
+			const properties = this.pendingScaleRefresh.get(scope);
+			this.pendingScaleRefresh.delete(scope);
+			if (!properties || !scope.isConnected) return;
+			for (const cell of scope.querySelectorAll<HTMLElement>(CELL_SELECTOR)) {
+				const cellProperty = this.propertyIdFor(scope, cell);
+				if (cellProperty && properties.has(cellProperty)) this.applyCellRule(cell, cellProperty);
+			}
+		});
 	}
 
 	private applyRowRule(row: HTMLElement): void {

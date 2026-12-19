@@ -2,6 +2,7 @@ import { managePopover, positionBoundedPopover } from './popover-lifecycle';
 import { AbstractInputSuggest, App, Modal, setIcon } from 'obsidian';
 import { normalizeHex, palettePresetName, paletteTemplate, resolvePreset, resolveRuleColor } from '@gabrielbacha/bases-contract';
 import { defaultRuleBackgroundOpacity, effectiveRuleBackgroundOpacity, OPERATOR_LABELS, operatorNeedsOperand } from '@gabrielbacha/bases-contract';
+import { DEFAULT_SCALE_OPACITY, ruleColorVariables, type ColorScaleRule, type ScaleAnchor, type ScaleStop } from '@gabrielbacha/bases-contract';
 import { SettingsStore } from '../core/settings-store';
 import {
 	ConditionalRule,
@@ -9,7 +10,7 @@ import {
 	RuleColor,
 } from '../core/types';
 import { displayPropertyName } from './color-popover';
-import { getNativePropertyDisplayName, getNativeResultPropertyValues } from '../core/native-table-view';
+import { getNativePropertyDisplayName, getNativeResultNumberRange, getNativeResultPropertyValues } from '../core/native-table-view';
 
 export class RuleManagerModal extends Modal {
 	private view: RuleManagerView | null = null;
@@ -76,7 +77,7 @@ export class RuleManagerView {
 		this.container.empty();
 		this.container.addClass('bpc-rule-manager');
 		this.container.createEl('p', {
-			text: 'Apply soft color to a matching cell or its entire row. Rules run from top to bottom; the first matching rule for each target wins.',
+			text: 'Apply soft color to a matching cell or its entire row. Rules run from top to bottom; the first matching rule for each target wins. Color scales shade the number cells no rule matched.',
 			cls: 'setting-item-description bpc-rule-manager__intro',
 		});
 
@@ -117,11 +118,200 @@ export class RuleManagerView {
 			}
 			for (const rule of rules) this.renderRule(list, rule, query.length === 0);
 		};
+
+		const scales = this.container.createDiv('bpc-scale-section');
+		const scalesHeader = scales.createDiv('bpc-scale-section__header');
+		const scalesText = scalesHeader.createDiv('bpc-scale-section__text');
+		scalesText.createEl('strong', { text: 'Color scales' });
+		scalesText.createSpan({
+			text: 'Shade number cells by value, from the lowest to the highest in the view. A matching rule takes precedence.',
+			cls: 'setting-item-description',
+		});
+		const addScale = scalesHeader.createEl('button', { text: 'Add color scale', attr: { type: 'button' } });
+		addScale.disabled = add.disabled;
+		if (addScale.disabled) addScale.title = add.title;
+		addScale.addEventListener('click', () => {
+			const property = this.numberProperties()[0] ?? this.properties()[0] ?? '';
+			const scale = this.store.addScaleRule(property);
+			queueMicrotask(() => this.container?.querySelector<HTMLElement>(`[data-rule-id="${CSS.escape(scale.id)}"] input`)?.focus());
+		});
+		const scaleList = scales.createDiv('bpc-rule-list');
+		const renderScales = () => {
+			scaleList.empty();
+			const query = search.value.trim().toLocaleLowerCase();
+			for (const scale of this.store.settings.scaleRules) {
+				if (query && !`${scale.name} ${scale.propertyId} ${this.propertyLabel(scale.propertyId)}`.toLocaleLowerCase().includes(query)) continue;
+				this.renderScale(scaleList, scale);
+			}
+		};
+
 		search.addEventListener('input', () => {
 			this.store.setRuleManagerSearch(search.value);
 			renderList();
+			renderScales();
 		});
 		renderList();
+		renderScales();
+	}
+
+	private renderScale(container: HTMLElement, scale: ColorScaleRule): void {
+		const card = container.createEl('section', { cls: 'bpc-rule-card bpc-scale-card' });
+		card.dataset.ruleId = scale.id;
+		card.classList.toggle('is-disabled', !scale.enabled);
+		const update = (patch: Partial<Omit<ColorScaleRule, 'id'>>): void => this.store.updateScaleRule(scale.id, patch);
+		const palette = this.store.getPaletteTemplateId();
+		const range = this.tableScope ? getNativeResultNumberRange(this.app, this.tableScope, scale.propertyId) : null;
+
+		const header = card.createDiv('bpc-rule-card__header');
+		const enabled = header.createEl('input', { type: 'checkbox', attr: { 'aria-label': `Enable ${scale.name}`, name: `bpc-scale-enabled-${scale.id}` } });
+		enabled.checked = scale.enabled;
+		enabled.addEventListener('change', () => update({ enabled: enabled.checked }));
+		const name = header.createEl('input', {
+			type: 'text',
+			cls: 'bpc-rule-card__name',
+			attr: { 'aria-label': 'Color scale name', autocomplete: 'off', name: `bpc-scale-name-${scale.id}` },
+		});
+		name.value = scale.name;
+		name.addEventListener('change', () => update({ name: name.value.trim() || 'Color scale' }));
+		const actions = header.createDiv('bpc-rule-card__actions');
+		this.iconButton(actions, 'copy', 'Duplicate color scale', false, () => this.store.duplicateScaleRule(scale.id));
+		this.iconButton(actions, 'trash-2', 'Delete color scale', false, () => {
+			new ConfirmDeleteRuleModal(this.app, scale.name, () => this.store.deleteScaleRule(scale.id)).open();
+		});
+
+		const body = card.createDiv('bpc-rule-card__body');
+		const settingsGroup = this.fieldGroup(body, 'Color by', 'A number property');
+		const settingsFields = settingsGroup.createDiv('bpc-rule-card__condition-fields bpc-scale-card__settings');
+		const property = this.field(settingsFields, 'Property').createEl('select', { attr: { 'aria-label': 'Property' } });
+		const properties = this.properties();
+		if (!properties.includes(scale.propertyId)) {
+			const unavailable = property.createEl('option', { text: `Unavailable · ${this.propertyLabel(scale.propertyId)}` });
+			unavailable.value = scale.propertyId;
+			unavailable.disabled = true;
+		}
+		for (const propertyId of properties) {
+			const option = property.createEl('option', { text: this.propertyLabel(propertyId) });
+			option.value = propertyId;
+			option.title = propertyId;
+		}
+		property.value = scale.propertyId;
+		property.addEventListener('change', () => update({ propertyId: property.value }));
+
+		const scope = this.field(settingsFields, 'Available in').createEl('select', { attr: { 'aria-label': 'Color scale scope' } });
+		scope.createEl('option', { text: 'This view' }).value = 'view';
+		scope.createEl('option', { text: 'All views' }).value = 'base';
+		scope.value = scale.scope ?? 'base';
+		scope.addEventListener('change', () => update({ scope: scope.value as ColorScaleRule['scope'] }));
+
+		const shape = scaleShape(scale.stops);
+		const shapeField = this.field(settingsFields, 'Shape');
+		shapeField.addClass('bpc-scale-card__wide');
+		const shapeSelect = shapeField.createEl('select', { attr: { 'aria-label': 'Scale shape' } });
+		for (const [value, label] of SCALE_SHAPES) {
+			if (value === 'custom' && shape !== 'custom') continue;
+			shapeSelect.createEl('option', { text: label }).value = value;
+		}
+		shapeSelect.value = shape;
+		shapeSelect.addEventListener('change', () => {
+			const next = shapeSelect.value as ScaleShape;
+			if (next !== 'custom') update({ stops: stopsForShape(next, scale.stops, range) });
+		});
+
+		const strengthField = this.field(settingsFields, 'Strength');
+		strengthField.addClass('bpc-scale-card__wide');
+		const strengthRow = strengthField.createDiv('bpc-scale-strength');
+		const strength = strengthRow.createEl('input', {
+			type: 'range',
+			attr: { min: '5', max: '100', step: '5', 'aria-label': 'Background strength', name: `bpc-scale-strength-${scale.id}` },
+		});
+		const opacity = scale.backgroundOpacity ?? DEFAULT_SCALE_OPACITY;
+		strength.value = String(opacity);
+		const strengthValue = strengthRow.createSpan({ text: `${opacity}%`, cls: 'bpc-scale-strength__value' });
+		strength.addEventListener('input', () => { strengthValue.textContent = `${strength.value}%`; });
+		strength.addEventListener('change', () => update({ backgroundOpacity: Number(strength.value) }));
+
+		const colorsGroup = this.fieldGroup(body, 'Colors', shape === 'target' ? 'Nearer the target, nearer its color' : 'Blended between the stops');
+		const preview = colorsGroup.createDiv('bpc-scale-preview');
+		const bar = preview.createDiv('bpc-scale-preview__bar');
+		bar.setAttribute('aria-hidden', 'true');
+		bar.style.setProperty('--bpc-scale-gradient', `linear-gradient(to right in oklch, ${scale.stops
+			.map((stop) => ruleColorVariables(stop.color, undefined, palette, opacity).background).join(', ')})`);
+		const labels = preview.createDiv('bpc-scale-preview__labels');
+		for (const stop of scale.stops) labels.createSpan({ text: anchorLabel(stop.at, range) });
+
+		const setStops = (stops: ScaleStop[]): void => update({ stops });
+		if (shape === 'target') {
+			const [far, near] = scale.stops as [ScaleStop, ScaleStop, ScaleStop];
+			const target = (near.at as number);
+			const distance = target - (far.at as number);
+			const fields = colorsGroup.createDiv('bpc-rule-card__format-fields');
+			const targetInput = this.numberInput(this.field(fields, 'Target'), 'Target value', target);
+			const distanceInput = this.numberInput(this.field(fields, 'Spread (±)'), 'Distance from the target that gets the far color', distance);
+			const writeTarget = (): void => {
+				const nextTarget = Number(targetInput.value);
+				const nextDistance = Math.abs(Number(distanceInput.value));
+				if (!Number.isFinite(nextTarget) || !Number.isFinite(nextDistance) || nextDistance === 0) return;
+				setStops(targetStops(nextTarget, nextDistance, near.color, far.color));
+			};
+			targetInput.addEventListener('change', writeTarget);
+			distanceInput.addEventListener('change', writeTarget);
+			this.scaleColorButton(this.field(fields, 'At the target'), near.color, 'Color at the target', (color) =>
+				setStops(targetStops(target, distance, color, far.color)));
+			this.scaleColorButton(this.field(fields, 'Far from it'), far.color, 'Color far from the target', (color) =>
+				setStops(targetStops(target, distance, near.color, color)));
+			return;
+		}
+
+		const stopRows = colorsGroup.createDiv('bpc-scale-stops');
+		scale.stops.forEach((stop, index) => {
+			const row = stopRows.createDiv('bpc-scale-stop');
+			const anchor = row.createEl('select', { attr: { 'aria-label': `Stop ${index + 1} position` } });
+			for (const [value, label] of ANCHOR_OPTIONS) anchor.createEl('option', { text: label }).value = value;
+			anchor.value = typeof stop.at === 'number' ? 'number' : stop.at;
+			const number = this.numberInput(row, `Stop ${index + 1} value`, typeof stop.at === 'number' ? stop.at : undefined);
+			number.hidden = typeof stop.at !== 'number';
+			const replace = (at: ScaleAnchor): void => setStops(scale.stops.map((item, position) => position === index ? { ...item, at } : item));
+			anchor.addEventListener('change', () => {
+				if (anchor.value !== 'number') {
+					replace(anchor.value as ScaleAnchor);
+					return;
+				}
+				number.hidden = false;
+				const fallback = stop.at === 'min' ? range?.min : stop.at === 'max' ? range?.max : range && (range.min + range.max) / 2;
+				replace(roundNice(fallback ?? 0));
+			});
+			number.addEventListener('change', () => {
+				const value = Number(number.value);
+				if (number.value.trim() && Number.isFinite(value)) replace(value);
+			});
+			this.scaleColorButton(row, stop.color, `Stop ${index + 1} color`, (color) =>
+				setStops(scale.stops.map((item, position) => position === index ? { ...item, color } : item)));
+		});
+	}
+
+	private scaleColorButton(container: HTMLElement, color: RuleColor, label: string, onChange: (color: RuleColor) => void): void {
+		const button = container.createEl('button', { cls: 'bpc-rule-color', attr: { type: 'button', 'aria-label': label } });
+		this.renderRuleColorButton(button, color, 'Automatic');
+		button.addEventListener('click', () => {
+			this.popover?.close();
+			this.popover = new RuleColorPopover(this.store.getPaletteTemplateId(), label, false, (next) => {
+				if (next) onChange(next);
+			});
+			this.popover.open(button, color);
+		});
+	}
+
+	private numberInput(container: HTMLElement, label: string, value: number | undefined): HTMLInputElement {
+		const input = container.createEl('input', { type: 'number', attr: { 'aria-label': label, step: 'any', autocomplete: 'off' } });
+		if (value !== undefined) input.value = String(value);
+		return input;
+	}
+
+	/** Properties whose values in the open view are numbers, for a new color scale. */
+	private numberProperties(): string[] {
+		const scope = this.tableScope;
+		if (!scope) return [];
+		return this.properties().filter((propertyId) => getNativeResultNumberRange(this.app, scope, propertyId) !== null);
 	}
 
 	private renderRule(container: HTMLElement, rule: ConditionalRule, dragEnabled: boolean): void {
@@ -717,6 +907,72 @@ class RuleColorPopover {
 
 function ruleColorKey(color: RuleColor): string {
 	return color.kind === 'preset' ? `preset:${color.name}` : `custom:${color.hex}`;
+}
+
+type ScaleShape = 'two' | 'three' | 'target' | 'custom';
+
+const SCALE_SHAPES: ReadonlyArray<readonly [ScaleShape, string]> = [
+	['two', 'Low → high'],
+	['three', 'Low → middle → high'],
+	['target', 'Around a target'],
+	['custom', 'Custom stops'],
+];
+
+const ANCHOR_OPTIONS: ReadonlyArray<readonly [string, string]> = [
+	['min', 'Lowest'],
+	['mid', 'Middle'],
+	['max', 'Highest'],
+	['number', 'Number'],
+];
+
+/** Which of the editor's shapes a scale's stops make. */
+export function scaleShape(stops: readonly ScaleStop[]): ScaleShape {
+	const at = stops.map((stop) => stop.at);
+	if (at.length === 2 && at[0] === 'min' && at[1] === 'max') return 'two';
+	if (at.length === 3 && at[0] === 'min' && at[1] === 'mid' && at[2] === 'max') return 'three';
+	const [low, middle, high] = at;
+	if (
+		at.length === 3 && typeof low === 'number' && typeof middle === 'number' && typeof high === 'number' &&
+		low < middle && Math.abs((middle - low) - (high - middle)) < 1e-9 &&
+		stops[0] !== undefined && stops[2] !== undefined && ruleColorKey(stops[0].color) === ruleColorKey(stops[2].color)
+	) return 'target';
+	return 'custom';
+}
+
+/** A scale's stops in another shape, keeping its low and high colors. */
+export function stopsForShape(
+	shape: Exclude<ScaleShape, 'custom'>,
+	stops: readonly ScaleStop[],
+	range: { min: number; max: number } | null,
+): ScaleStop[] {
+	const low = stops[0]?.color ?? { kind: 'preset', name: 'pomegranate' };
+	const high = stops[stops.length - 1]?.color ?? { kind: 'preset', name: 'green-sea' };
+	const middle = stops.length === 3 && stops[1] ? stops[1].color : { kind: 'preset', name: 'sun-flower' } as RuleColor;
+	if (shape === 'two') return [{ at: 'min', color: low }, { at: 'max', color: high }];
+	if (shape === 'three') return [{ at: 'min', color: low }, { at: 'mid', color: middle }, { at: 'max', color: high }];
+	const target = range ? roundNice((range.min + range.max) / 2) : 0;
+	const distance = range && range.max > range.min ? roundNice((range.max - range.min) / 2) : 1;
+	return targetStops(target, distance, high, low);
+}
+
+function targetStops(target: number, distance: number, near: RuleColor, far: RuleColor): ScaleStop[] {
+	return [
+		{ at: target - distance, color: far },
+		{ at: target, color: near },
+		{ at: target + distance, color: far },
+	];
+}
+
+function anchorLabel(at: ScaleAnchor, range: { min: number; max: number } | null): string {
+	if (typeof at === 'number') return String(at);
+	const label = at === 'min' ? 'Lowest' : at === 'max' ? 'Highest' : 'Middle';
+	if (!range) return label;
+	const value = at === 'min' ? range.min : at === 'max' ? range.max : (range.min + range.max) / 2;
+	return `${label} · ${roundNice(value)}`;
+}
+
+function roundNice(value: number): number {
+	return Number(value.toPrecision(4));
 }
 
 class ConfirmDeleteRuleModal extends Modal {

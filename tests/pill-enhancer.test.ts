@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ColumnMenuRequest, PillEnhancer } from '../src/core/pill-enhancer';
 import { SettingsStore } from '../src/core/settings-store';
 import type { BaseVisualStoreRepository } from '../src/core/base-visual-store';
+import { resolvePreset } from '@gabrielbacha/bases-contract';
 
 interface Harness {
 	root: HTMLElement;
@@ -715,6 +716,38 @@ describe('PillEnhancer', () => {
 		harness.store.updateRule(rule.id, { bold: true });
 
 		expect(row?.classList.contains('bpc-rule-row')).toBe(false);
+	});
+
+	it('shades number cells by a color scale over the whole result, under stepped rules', () => {
+		const file = (name: string) => Object.assign(new TFile(), { path: `${name}.md`, name: `${name}.md`, basename: name });
+		const harness = createHarness([], (baseView) => {
+			const table = baseView.createDiv('bases-table');
+			for (const value of ['2', '11', 'n/a']) appendTableRow(table, 'note.score', value);
+		}, undefined, undefined, {
+			// The note scoring 20 is not on screen; it still sets the top of the scale.
+			entries: [
+				{ file: file('a'), values: { 'note.score': '2' } },
+				{ file: file('b'), values: { 'note.score': '11' } },
+				{ file: file('c'), values: { 'note.score': 'n/a' } },
+				{ file: file('d'), values: { 'note.score': '20' } },
+			],
+		});
+		const scale = harness.store.addScaleRule('note.score');
+		const cells = [...harness.root.querySelectorAll<HTMLElement>('.bases-td')];
+		const background = (cell: HTMLElement | undefined) => cell?.style.getPropertyValue('--bpc-rule-bg') ?? '';
+		expect(cells[0]?.dataset.bpcRuleId).toBe(scale.id);
+		expect(background(cells[0])).toContain(resolvePreset('pomegranate', 'default').dot);
+		expect(background(cells[1])).toContain(resolvePreset('sun-flower', 'default').dot);
+		expect(background(cells[1])).toContain('35%');
+		expect(cells[2]?.classList.contains('bpc-rule-cell')).toBe(false);
+
+		const rule = harness.store.addRule('note.score');
+		harness.store.updateRule(rule.id, { operand: '2', color: { kind: 'preset', name: 'peter-river' } });
+		expect(cells[0]?.dataset.bpcRuleId).toBe(rule.id);
+		expect(cells[1]?.dataset.bpcRuleId).toBe(scale.id);
+
+		harness.store.updateScaleRule(scale.id, { enabled: false });
+		expect(cells[1]?.classList.contains('bpc-rule-cell')).toBe(false);
 	});
 
 	it('handles checkbox and live input values', () => {

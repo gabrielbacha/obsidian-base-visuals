@@ -391,3 +391,21 @@ it('keeps unsupported rules at their saved positions while supported fields chan
 	const saved=SettingsStore.persistenceSnapshot(SettingsStore.compactForPersistence(settings));
 	expect(saved.rules[0]).toEqual(unsupported);expect(saved.rules[1]?.id).toBe('known');
 });
+
+describe('color scales in plugin settings', () => {
+	it('reads valid scales, drops broken ones and follows a renamed property', () => {
+		const settings = SettingsStore.normalize({
+			schemaVersion: 11,
+			scaleRules: [
+				{ id: 'ok', name: 'Score', enabled: true, target: 'cell', propertyId: 'note.Score', scope: 'base',
+					scale: { stops: [{ at: 'min', color: { kind: 'preset', name: 'pomegranate' } }, { at: 'max', color: { kind: 'custom', hex: '#16A085' } }] } },
+				{ id: 'one-stop', target: 'cell', propertyId: 'note.score', scale: { stops: [{ at: 'min', color: { kind: 'preset', name: 'pomegranate' } }] } },
+			],
+		});
+		expect(settings.scaleRules.map((scale) => scale.id)).toEqual(['ok']);
+		expect(settings.knownProperties['note.Score']).toBeDefined();
+		const store = new SettingsStore(settings, async () => undefined);
+		store.rekeyProperties((propertyId) => propertyId.toLowerCase(), false);
+		expect(store.settings.scaleRules[0]?.propertyId).toBe('note.score');
+	});
+});

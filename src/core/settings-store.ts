@@ -8,6 +8,9 @@ import {
 	normalizePropertyStrategy,
 	normalizeRule,
 	normalizeRuleOpacity,
+	normalizeScaleRule,
+	DEFAULT_SCALE_OPACITY,
+	type ColorScaleRule,
 	normalizeStoredOptions,
 	optionColorOverride,
 	pillColor,
@@ -92,6 +95,15 @@ export class SettingsStore {
 				return rule ? [rule] : [];
 			})
 			: [];
+		const scaleRules = Array.isArray(raw.scaleRules)
+			? raw.scaleRules.flatMap((candidate, index) => {
+				const scale = normalizeScaleRule(candidate, index, {
+					scope: isRecord(candidate) && candidate.scope === 'view' ? 'view' : 'base',
+				});
+				if (scale) knownProperties[scale.propertyId] = { propertyId: scale.propertyId };
+				return scale ? [scale] : [];
+			})
+			: [];
 		const layoutPresets = normalizeLayoutPresets(raw.layoutPresets);
 		const lastColumnWidthPreset = normalizeColumnWidth(raw.lastColumnWidthPreset);
 		const propertyStrategies = normalizePropertyStrategies(raw.propertyStrategies);
@@ -108,6 +120,7 @@ export class SettingsStore {
 			managerSearch:
 				typeof raw.managerSearch === 'string' ? raw.managerSearch : '',
 			rules,
+			scaleRules,
 			knownProperties,
 			propertyStrategies,
 			collapsedPropertyGroups,
@@ -131,6 +144,7 @@ export class SettingsStore {
 		const referencedProperties = new Set([
 			...Object.values(compact.options).map((option) => option.propertyId),
 			...compact.rules.map((rule) => rule.propertyId),
+			...compact.scaleRules.map((scale) => scale.propertyId),
 			...Object.keys(compact.propertyStrategies),
 		]);
 		compact.knownProperties = Object.fromEntries(
@@ -348,7 +362,8 @@ export class SettingsStore {
 				delete this.settings.propertyStrategies[propertyId];
 				removed += 1;
 			}
-			const referencedByRule = this.settings.rules.some((rule) => rule.propertyId === propertyId);
+			const referencedByRule = this.settings.rules.some((rule) => rule.propertyId === propertyId) ||
+				this.settings.scaleRules.some((scale) => scale.propertyId === propertyId);
 			if (!referencedByRule) delete this.settings.knownProperties[propertyId];
 		}
 		if (removed > 0) this.changed();
@@ -394,6 +409,11 @@ export class SettingsStore {
 			if (propertyId !== rule.propertyId) changed = true;
 			return propertyId === rule.propertyId ? rule : { ...rule, propertyId };
 		});
+		const scaleRules = this.settings.scaleRules.map((scale) => {
+			const propertyId = resolve(scale.propertyId);
+			if (propertyId !== scale.propertyId) changed = true;
+			return propertyId === scale.propertyId ? scale : { ...scale, propertyId };
+		});
 		const collapsedPropertyGroups = normalizePropertyIds(
 			this.settings.collapsedPropertyGroups.map((propertyId) => resolve(propertyId)),
 		);
@@ -403,6 +423,7 @@ export class SettingsStore {
 		this.settings.knownProperties = knownProperties;
 		this.settings.propertyStrategies = propertyStrategies;
 		this.settings.rules = rules;
+		this.settings.scaleRules = scaleRules;
 		this.settings.collapsedPropertyGroups = collapsedPropertyGroups;
 		if (persist) this.changed();
 		else this.emit();
@@ -520,6 +541,54 @@ export class SettingsStore {
 		const [rule] = this.settings.rules.splice(index, 1);
 		if (!rule) return;
 		this.settings.rules.splice(target, 0, rule);
+		this.changed();
+	}
+
+	/** A new color scale: red at the column's lowest value, amber in the middle, green at the highest. */
+	addScaleRule(propertyId: string): ColorScaleRule {
+		const scale: ColorScaleRule = {
+			id: createRuleId(),
+			name: 'New color scale',
+			enabled: true,
+			propertyId: propertyId.trim(),
+			stops: [
+				{ at: 'min', color: { kind: 'preset', name: 'pomegranate' } },
+				{ at: 'mid', color: { kind: 'preset', name: 'sun-flower' } },
+				{ at: 'max', color: { kind: 'preset', name: 'green-sea' } },
+			],
+			backgroundOpacity: DEFAULT_SCALE_OPACITY,
+			scope: 'view',
+		};
+		this.settings.scaleRules.push(scale);
+		this.discoverProperty(scale.propertyId);
+		this.changed();
+		return scale;
+	}
+
+	updateScaleRule(id: string, patch: Partial<Omit<ColorScaleRule, 'id'>>): void {
+		const scale = this.settings.scaleRules.find((candidate) => candidate.id === id);
+		if (!scale) return;
+		Object.assign(scale, structuredClone(patch));
+		if ('backgroundOpacity' in patch) {
+			const opacity = normalizeRuleOpacity(patch.backgroundOpacity);
+			scale.backgroundOpacity = opacity ?? DEFAULT_SCALE_OPACITY;
+		}
+		if (patch.propertyId) this.discoverProperty(patch.propertyId);
+		this.changed();
+	}
+
+	duplicateScaleRule(id: string): void {
+		const index = this.settings.scaleRules.findIndex((scale) => scale.id === id);
+		const source = this.settings.scaleRules[index];
+		if (!source) return;
+		this.settings.scaleRules.splice(index + 1, 0, { ...structuredClone(source), id: createRuleId(), name: `${source.name} copy` });
+		this.changed();
+	}
+
+	deleteScaleRule(id: string): void {
+		const index = this.settings.scaleRules.findIndex((scale) => scale.id === id);
+		if (index < 0) return;
+		this.settings.scaleRules.splice(index, 1);
 		this.changed();
 	}
 

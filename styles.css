@@ -2362,6 +2362,113 @@
 	font-size: var(--font-ui-smaller);
 }
 
+/* Color scales: a section under the rule list, with cards built like the rule cards. */
+.bpc-scale-section {
+	margin-top: 22px;
+	padding-top: 16px;
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.bpc-scale-section__header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.bpc-scale-section__text {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.bpc-scale-section__text strong {
+	font-size: var(--font-ui-medium);
+}
+
+.bpc-scale-card .bpc-rule-card__header {
+	grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.bpc-scale-strength {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.bpc-scale-strength input[type='range'] {
+	flex: 1;
+	min-width: 0;
+}
+
+.bpc-scale-strength__value {
+	min-width: 4ch;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.bpc-scale-preview {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	margin-bottom: 10px;
+}
+
+.bpc-scale-preview__bar {
+	height: 22px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background: var(--bpc-scale-gradient), var(--background-primary);
+}
+
+.bpc-scale-preview__labels {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+}
+
+.bpc-scale-stops {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+}
+
+.bpc-scale-stop {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+}
+
+.bpc-scale-stop select {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.bpc-scale-stop input {
+	flex: 0 1 84px;
+	min-width: 0;
+}
+
+.bpc-scale-stop input[hidden] {
+	display: none;
+}
+
+.bpc-scale-stop .bpc-rule-color {
+	flex: 1.3 1 0;
+	min-width: 0;
+}
+
+.bpc-scale-card__settings > .bpc-scale-card__wide {
+	grid-column: 1 / -1;
+}
+
 @media (max-width: 760px) {
 	.bpc-rule-card__body {
 		grid-template-columns: minmax(0, 1fr);
@@ -2381,6 +2488,18 @@
 	.bpc-rule-card__actions {
 		grid-column: 1 / -1;
 		justify-content: flex-end;
+	}
+
+	.bpc-scale-card .bpc-rule-card__header {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+
+	.bpc-scale-stop {
+		flex-wrap: wrap;
+	}
+
+	.bpc-scale-stop .bpc-rule-color {
+		flex-basis: 100%;
 	}
 
 	.bpc-rule-card__condition-fields,

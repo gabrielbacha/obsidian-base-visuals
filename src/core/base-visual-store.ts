@@ -31,6 +31,8 @@ import {
 	readYamlMap,
 	storedColumnAppearance,
 	storedRules,
+	storedScaleRules,
+	studioScaleRules,
 	strategyPills,
 	STUDIO_KEY,
 	studioBaseAppearances,
@@ -633,6 +635,7 @@ function scopedSettings(
 		knownProperties: {},
 		propertyStrategies: studioStrategies(base),
 		rules: [...studioRules(base, 'base'), ...studioRules(view, 'view')],
+		scaleRules: [...studioScaleRules(base, 'base'), ...studioScaleRules(view, 'view')],
 		managerSearch: global.managerSearch,
 		collapsedPropertyGroups: [...global.collapsedPropertyGroups],
 		ruleManagerSearch: global.ruleManagerSearch,
@@ -686,8 +689,7 @@ function baseFromSettings(
 		if (Object.keys(record).length) properties[id] = record;
 	}
 	block.properties = properties;
-	const rules = settings.rules.filter((rule) => rule.scope === 'base');
-	if (!equalValues(studioRules(current, 'base'), rules)) block.rules = storedRules(current.rules, rules);
+	writeRules(block, current, settings, 'base');
 	return block;
 }
 
@@ -731,19 +733,42 @@ function applyBaseToSettings(
 	settings.options = { ...transientOptions, ...studioOverrides(base) };
 	settings.propertyStrategies = studioStrategies(base);
 	settings.rules = [...studioRules(base, 'base'), ...viewRules];
+	settings.scaleRules = [
+		...studioScaleRules(base, 'base'),
+		...settings.scaleRules.filter((scale) => scale.scope === 'view'),
+	];
 }
 
 /** Replaces the view rules in `settings` with the rules of the view's block. */
 function applyViewToSettings(settings: BasesPillColorsSettings, view: StudioView): void {
 	settings.rules = [...settings.rules.filter((rule) => rule.scope !== 'view'), ...studioRules(view, 'view')];
+	settings.scaleRules = [
+		...settings.scaleRules.filter((scale) => scale.scope !== 'view'),
+		...studioScaleRules(view, 'view'),
+	];
 }
 
 /** The view's block with the view rules in `settings` written over `current`. */
 function viewFromSettings(settings: BasesPillColorsSettings, current: StudioView): StudioView {
 	const block = structuredClone(current);
-	const rules = settings.rules.filter((rule) => rule.scope === 'view');
-	if (!equalValues(studioRules(current, 'view'), rules)) block.rules = storedRules(current.rules, rules);
+	writeRules(block, current, settings, 'view');
 	return block;
+}
+
+/**
+ * Writes the rules and colour scales of one scope into `block.rules`, which holds both kinds.
+ * Nothing is written when neither changed, so a block keeps its stored form.
+ */
+function writeRules(
+	block: StudioBase | StudioView,
+	current: StudioBase | StudioView,
+	settings: BasesPillColorsSettings,
+	scope: 'base' | 'view',
+): void {
+	const rules = settings.rules.filter((rule) => rule.scope === scope);
+	const scales = settings.scaleRules.filter((scale) => scale.scope === scope);
+	if (equalValues(studioRules(current, scope), rules) && equalValues(studioScaleRules(current, scope), scales)) return;
+	block.rules = storedScaleRules(storedRules(current.rules, rules), scales);
 }
 
 interface BasePropertyContext {

@@ -529,6 +529,59 @@ describe('BaseVisualStoreRepository', () => {
 		root.remove();
 	});
 
+	it('reads, edits and removes a color scale stored with the view rules', async () => {
+		const root = document.body.createDiv();
+		const scope = root.createDiv('bases-view');
+		const values = new Map<string, unknown>();
+		const stepped = {
+			id: 'view-rule', name: 'View rule', enabled: true, propertyId: 'note.status',
+			operator: 'equals', operand: 'Done', target: 'cell',
+		};
+		values.set(STUDIO_KEY, {
+			rules: [stepped, {
+				id: 'scale', name: 'Score', enabled: true, target: 'cell', propertyId: 'note.score',
+				scale: { stops: [
+					{ at: 'min', color: { kind: 'preset', name: 'pomegranate' } },
+					{ at: 'max', color: { kind: 'preset', name: 'green-sea' } },
+				] },
+				backgroundOpacity: 35,
+				futureScaleField: 'keep',
+			}],
+		});
+		const config = {
+			get: (key: string) => values.get(key),
+			set: (key: string, value: unknown) => values.set(key, value),
+		};
+		const leaf = { view: { containerEl: root, nativeTable: { type: 'table', containerEl: scope, config } } } as unknown as WorkspaceLeaf;
+		const app = {
+			workspace: { getLeavesOfType: (type: string) => type === 'bases' ? [leaf] : [] },
+			vault: { getFileByPath: () => null },
+		} as unknown as App;
+		const repository = new BaseVisualStoreRepository(
+			app,
+			new SettingsStore(structuredClone(DEFAULT_SETTINGS), async () => undefined),
+		);
+		const store = repository.forScope(scope);
+
+		// The scale is not read as a stepped rule, and the stepped rule is not read as a scale.
+		expect(store.settings.rules.map((rule) => rule.id)).toEqual(['view-rule']);
+		expect(store.settings.scaleRules).toMatchObject([{ id: 'scale', propertyId: 'note.score', scope: 'view' }]);
+
+		store.updateScaleRule('scale', { backgroundOpacity: 60 });
+		await store.flush();
+		const saved = () => (values.get(STUDIO_KEY) as { rules: Array<Record<string, unknown>> }).rules;
+		expect(saved()).toHaveLength(2);
+		expect(saved()[0]).toMatchObject(stepped);
+		expect(saved()[1]).toMatchObject({ id: 'scale', backgroundOpacity: 60, futureScaleField: 'keep', scale: { stops: [{ at: 'min' }, { at: 'max' }] } });
+
+		store.deleteScaleRule('scale');
+		await store.flush();
+		expect(saved().map((rule) => rule.id)).toEqual(['view-rule']);
+
+		await repository.dispose();
+		root.remove();
+	});
+
 	it('never rewrites a view block saved by a newer version', async () => {
 		const root = document.body.createDiv();
 		const scope = root.createDiv('bases-view');

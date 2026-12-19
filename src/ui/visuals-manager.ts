@@ -76,7 +76,7 @@ export class BasesVisualsModal extends Modal {
 			'pill-colors',
 			this.propertyScopeLoading ? 'Pill colors' : `Pill colors · ${visibleOptions.length}`,
 		);
-		this.createTab(tabs, 'conditional-formatting', `Conditional formatting · ${this.store.settings.rules.length}`);
+		this.createTab(tabs, 'conditional-formatting', `Conditional formatting · ${this.store.settings.rules.length + this.store.settings.scaleRules.length}`);
 
 		const panel = this.contentEl.createDiv('bpc-visuals-panel');
 		panel.setAttribute('role', 'tabpanel');

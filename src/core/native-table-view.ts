@@ -10,6 +10,7 @@ import {
 	readRowHeight,
 	resolveColumnAppearance,
 	type ColumnAppearance,
+	scaleNumber,
 	type ColumnTone,
 	ROW_HEIGHT_LABELS,
 	ROW_HEIGHTS as CONTRACT_ROW_HEIGHTS,
@@ -414,6 +415,48 @@ export function getNativeEntryValue(
 		: valueTexts(value);
 	return values.length ? { text: values.join(', '), values } : { text: '', values: [''] };
 }
+
+/**
+ * The lowest and highest number a property has across the view's whole result (not only the rows on
+ * screen, so scrolling does not change a colour scale), or null when the result is not readable or
+ * holds no number. A value that is a list counts only when it holds one item.
+ */
+export function getNativeResultNumberRange(
+	app: App,
+	scope: HTMLElement,
+	propertyId: string,
+): { min: number; max: number } | null {
+	const result = findNativeTableView(app, scope)?.data;
+	if (!result || !Array.isArray(result.data)) return null;
+	const data: unknown[] = result.data;
+	let cached = NUMBER_RANGES.get(data);
+	if (cached?.length !== data.length) {
+		cached = { length: data.length, ranges: new Map() };
+		NUMBER_RANGES.set(data, cached);
+	}
+	if (cached.ranges.has(propertyId)) return cached.ranges.get(propertyId) ?? null;
+	let range: { min: number; max: number } | null = null;
+	for (const entry of data) {
+		if (!isNativeResultEntry(entry)) continue;
+		let value: unknown;
+		try {
+			value = entry.getValue(propertyId);
+		} catch {
+			continue;
+		}
+		const texts = typeof value === 'number' || typeof value === 'string' ? [String(value)] : valueTexts(value);
+		const number = texts.length === 1 ? scaleNumber(texts[0]) : null;
+		if (number === null) continue;
+		range = range
+			? { min: Math.min(range.min, number), max: Math.max(range.max, number) }
+			: { min: number, max: number };
+	}
+	cached.ranges.set(propertyId, range);
+	return range;
+}
+
+/** Number ranges per property, rebuilt when the result changes or its size does. */
+const NUMBER_RANGES = new WeakMap<unknown[], { length: number; ranges: Map<string, { min: number; max: number } | null> }>();
 
 /** Entries indexed by file path, rebuilt when the result's size changes. */
 const ENTRY_INDEX = new WeakMap<unknown[], { length: number; byPath: Map<string, NativeResultEntry> }>();

@@ -13,6 +13,7 @@ export {
 	RULE_OPERATORS,
 	TEMPLATE_SLOT_NAMES,
 	type ColorOverride,
+	type ColorScaleRule,
 	type ConditionalRule,
 	type OptionIdentity,
 	type PaletteName,
@@ -26,10 +27,13 @@ export {
 	type RuleOperator,
 	type RuleScope,
 	type RuleTarget,
+	type ScaleAnchor,
+	type ScaleStop,
 	type StoredOption,
 	type TemplateSlotName,
 } from '@gabrielbacha/bases-contract';
 import type {
+	ColorScaleRule,
 	ConditionalRule,
 	PaletteTemplateId,
 	PropertyColorStrategy,
@@ -59,6 +63,8 @@ export interface BasesPillColorsSettings {
 	options: Record<string, StoredOption>;
 	managerSearch: string;
 	rules: ConditionalRule[];
+	/** Colour scales: number cells coloured by their value. Saved in the same `rules` list of a Base. */
+	scaleRules: ColorScaleRule[];
 	knownProperties: Record<string, KnownProperty>;
 	propertyStrategies: Record<string, PropertyColorStrategy>;
 	collapsedPropertyGroups: string[];
@@ -73,6 +79,7 @@ export const DEFAULT_SETTINGS: BasesPillColorsSettings = {
 	options: {},
 	managerSearch: '',
 	rules: [],
+	scaleRules: [],
 	knownProperties: {},
 	propertyStrategies: {},
 	collapsedPropertyGroups: [],

@@ -1,7 +1,7 @@
 import type { App } from 'obsidian';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SettingsStore } from '../src/core/settings-store';
-import { RuleManagerView } from '../src/ui/rule-manager';
+import { RuleManagerView, scaleShape, stopsForShape } from '../src/ui/rule-manager';
 
 let view: RuleManagerView | null = null;
 let store: SettingsStore | null = null;
@@ -293,4 +293,55 @@ it('shows saved colors without opacity as 100 percent and labels the stored opac
 	expect(range?.value).toBe('100'); expect(range?.getAttribute('aria-label')).toBe('Background opacity percentage');
 	if (range) range.value='0'; range?.dispatchEvent(new Event('input',{bubbles:true})); expect(rule.backgroundOpacity).toBe(0);
 	if (range) range.value='100'; range?.dispatchEvent(new Event('input',{bubbles:true})); expect(rule.backgroundOpacity).toBe(100);
+});
+
+describe('color scales in the rule manager', () => {
+	const red = { kind: 'preset', name: 'pomegranate' } as const;
+	const green = { kind: 'preset', name: 'green-sea' } as const;
+
+	it('names the shape of a scale and converts between shapes keeping the end colors', () => {
+		expect(scaleShape([{ at: 'min', color: red }, { at: 'max', color: green }])).toBe('two');
+		expect(scaleShape(stopsForShape('three', [{ at: 'min', color: red }, { at: 'max', color: green }], null))).toBe('three');
+		const target = stopsForShape('target', [{ at: 'min', color: red }, { at: 'max', color: green }], { min: 0, max: 10 });
+		expect(target).toEqual([{ at: 0, color: red }, { at: 5, color: green }, { at: 10, color: red }]);
+		expect(scaleShape(target)).toBe('target');
+		expect(scaleShape([{ at: 'min', color: red }, { at: 50, color: green }])).toBe('custom');
+	});
+
+	it('adds a scale, switches it to a target and edits the target', async () => {
+		// Obsidian provides CSS.escape; the test DOM does not.
+		vi.stubGlobal('CSS', { escape: (value: string) => value });
+		store = new SettingsStore(SettingsStore.normalize(null), vi.fn(async () => undefined));
+		store.discoverProperty('note.score');
+		view = new RuleManagerView({} as App, store, [], true);
+		const container = document.body.createDiv();
+		view.mount(container);
+
+		[...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Add color scale')?.click();
+		const scale = store.settings.scaleRules[0];
+		expect(scale).toMatchObject({ propertyId: 'note.score', backgroundOpacity: 35, scope: 'view' });
+		expect(container.querySelectorAll('.bpc-scale-card .bpc-scale-stop')).toHaveLength(3);
+		expect(container.querySelector('.bpc-scale-preview__labels')?.textContent).toBe('LowestMiddleHighest');
+
+		const shape = container.querySelector<HTMLSelectElement>('select[aria-label="Scale shape"]');
+		if (!shape || !scale) throw new Error('Missing scale card');
+		shape.value = 'target';
+		shape.dispatchEvent(new Event('change'));
+		expect(store.settings.scaleRules[0]?.stops.map((stop) => stop.at)).toEqual([-1, 0, 1]);
+
+		const target = container.querySelector<HTMLInputElement>('input[aria-label="Target value"]');
+		if (!target) throw new Error('Missing target field');
+		target.value = '3';
+		target.dispatchEvent(new Event('change'));
+		expect(store.settings.scaleRules[0]?.stops.map((stop) => stop.at)).toEqual([2, 3, 4]);
+
+		// The card is drawn again after each change: read the select again.
+		const redrawn = container.querySelector<HTMLSelectElement>('select[aria-label="Scale shape"]');
+		if (!redrawn) throw new Error('Missing scale shape');
+		redrawn.value = 'two';
+		redrawn.dispatchEvent(new Event('change'));
+		expect(store.settings.scaleRules[0]?.stops.map((stop) => stop.at)).toEqual(['min', 'max']);
+		await Promise.resolve();
+		vi.unstubAllGlobals();
+	});
 });
