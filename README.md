@@ -99,6 +99,16 @@ Bases Visuals is in the [Obsidian Community Plugins directory](https://community
 - Visual settings do not modify note Markdown or frontmatter. The group **+** action explicitly creates a new note with the selected list value, inline filename editing renames the selected file through Obsidian, and **Remove from row** invokes Obsidian's native list-value removal control. Base-wide choices are saved once at the top level of the `.base` file; view-specific choices remain with that view.
 - It includes no telemetry or analytics.
 
+## Use with AI agents
+
+This repo includes an [Agent Skill](skills/obsidian-bases-visuals/SKILL.md) that teaches Claude Code, Codex, Cursor and other coding agents to read and edit `.base` files and add Bases Visuals pill colors, conditional-formatting rules and color scales without breaking the Base or the settings the plugin saved. Install it with:
+
+```bash
+npx skills add gabrielbacha/obsidian-base-visuals
+```
+
+Then ask your agent for, say, "color the status values and tint every High-priority row red."
+
 ## Development
 
 ```bash

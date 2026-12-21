@@ -1,0 +1,4 @@
+interface:
+  display_name: "Obsidian Bases Visuals"
+  short_description: "Colour and format Obsidian Base tables safely"
+  default_prompt: "Use $obsidian-bases-visuals to add pill colours or conditional formatting to an Obsidian .base file."
