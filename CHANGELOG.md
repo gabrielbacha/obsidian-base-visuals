@@ -2,7 +2,7 @@
 
 All notable changes to Bases Visuals are documented here.
 
-## Unreleased
+## 0.21.0 — 2026-12-21
 
 - **Color scales.** A number column can now be shaded by value, like the color scales of a spreadsheet. Choose **Low → high**, **Low → middle → high**, or **Around a target** (the target gets one color and values fade to another the further away they are), pick the colors and the strength, and each stop can sit at the lowest, middle or highest value or at a fixed number. The lowest and highest come from every row the view shows, so scrolling does not change a color, and a change to one note updates the rest of the column. A matching rule still wins over the scale. Scales are saved with the rules in the Base file; older versions of the plugin keep them unchanged. ([#1](https://github.com/gabrielbacha/obsidian-base-visuals/issues/1))
 - **Pills keep their own text colour in formatted rows and cells.** A rule's text colour was forced onto every pill in the row or cell, so a solid pill under a rule of the same hue was unreadable (blue on blue). Pills now keep their colours; with **Override pill colors** on, they take the rule's background and text colour as before.
