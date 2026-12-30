@@ -17,6 +17,8 @@ Bases Visuals adds compact, Notion-inspired pill colors and conditional formatti
   </p>
 </div>
 
+From the same developer: [BaseStudio 1.0](https://basestudio.dev/?utm_source=obsidian_community&utm_medium=referral&utm_campaign=basestudio_launch&utm_content=bases_visuals_readme_launch) is out in Obsidian's Community plugins. It's a spreadsheet-style editor for Bases with a mobile layout and standalone desktop app, and pill colours and formatting rules you set in Bases Visuals show up in BaseStudio too. Free up to 30 records per Base (advanced views show 10), then $39 once until 11 February 2027 ($49 after). Closed source; your records stay plain Markdown notes.
+
 ## Demo
 
 ![Bases Visuals: a Base table's pills are colored automatically; right-clicking an "In progress" pill and picking purple recolors every "In progress" pill; a conditional formatting rule "priority equals High, tint the entire row" tints the three High-priority rows](demo.gif)
